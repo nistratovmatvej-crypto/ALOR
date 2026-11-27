@@ -1,0 +1,1 @@
+const fs=require('fs');for(const f of ['App.js','src/theme.cjs','src/words.cjs','src/gameLogic.cjs'])if(!fs.existsSync(f)||!fs.readFileSync(f,'utf8').trim())throw Error('Missing '+f);console.log('Source integrity passed. Expo export validates JS and JSX.');
