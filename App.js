@@ -20,7 +20,7 @@ useEffect(()=>{if(screen==='results'&&round){const scores=mode==='duel'?G.duelTo
 const feedback=()=>{if(settings.haptics)Haptics.selectionAsync().catch(()=>{});},speak=(v,r)=>{if(settings.sound){Speech.stop();Speech.speak(v,{language:'ru-RU',rate:Math.min(2,Math.max(.5,r))});}},back=()=>{Speech.stop();S('home');};
 const begin=()=>{const words=G.pickWords(category,9);if(words.length!==9)return;R({id:Date.now(),words,drawings:[]});I(0);D([]);DU([[],[]]);W([]);MX(G.makeScoreMatrix(players,words));S('draw');feedback();};
 const next=()=>{R(a=>({...a,drawings:[...(a.drawings||[]),strokes]}));if(index===8){S('results');Speech.stop();}else{I(v=>v+1);D([]);feedback();}},winner=n=>{if(winners[index]!==undefined)return;W(a=>{const b=[...a];b[index]=n;return b;});feedback();},nextDuel=()=>{if(index===8){S('results');Speech.stop();}else{I(v=>v+1);DU([[],[]]);feedback();}};
-const mark=(p,w)=>MX(a=>a.map((r,i)=>r.map((v,j)=>i===p&&j===w?(v?0:1):v))),update=(k,v)=>SS(a=>({...a,[k]:v)),reset=()=>{H([]);Store.removeItem(KEY.h).catch(()=>{});};
+const mark=(p,w)=>MX(a=>a.map((r,i)=>r.map((v,j)=>i===p&&j===w?(v?0:1):v))),update=(k,v)=>SS(a=>({...a,[k]:v})),reset=()=>{H([]);Store.removeItem(KEY.h).catch(()=>{});};
 const values=mode==='duel'?G.duelTotals(winners):G.totals(matrix),names=mode==='duel'?['Художник 1','Художник 2']:players;
 const share=()=>Share.share({title:'ALOR — результаты',message:['ALOR · Итоги раунда',...round.words.map((v,i)=>(i+1)+'. '+v),'',...names.map((n,i)=>n+': '+(values[i]||0)+' очков')].join('\n')}).catch(()=>{});
 const shareShot=async()=>{try{const uri=await shot.current?.capture?.();if(uri&&await Sharing.isAvailableAsync())await Sharing.shareAsync(uri,{mimeType:'image/png'});else share();}catch{share();}};
