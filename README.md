@@ -11,21 +11,42 @@
 - Локальная история, текстовый и графический шаринг результатов.
 - Системный TTS, виброотклик, две темы, трёхэкранное обучение.
 
-## Запуск
-Node.js 20+, npm и Android Studio:
-    npm install
-    npm start
+## Требования
+Node.js 20+, npm, Android Studio и Android SDK. Для Debug нужен запущенный Android Emulator или подключённое Android-устройство с включённой USB-отладкой.
 
-Android development build:
-    npx expo prebuild --platform android
-    npx expo run:android
+## Запуск на Android (Debug)
+1. Установить зависимости: `npm install`.
+2. Запустить Android Emulator из Android Studio **до** команды запуска либо подключить устройство по USB.
+3. Выполнить:
 
-Проверки:
-    npm run typecheck
-    npm test
-    npx expo export --platform android
+```bash
+npm run android
+```
 
-GitHub Actions выполняет проверки, экспортирует Android bundle и собирает app-debug.apk при push в main. APK публикуется как workflow artifact.
+Команда `android` вызывает `android:dev`: автоматически настраивает `adb reverse tcp:8081 tcp:8081`, затем запускает Expo CLI и устанавливает Debug-приложение. Metro работает на localhost:8081. Если reverse нужно повторить отдельно: `npm run android:reverse`.
+
+Альтернативно можно запустить Metro отдельно командой `npm start -- --localhost`, затем в другом терминале выполнить `npm run android:reverse`.
+
+## Release APK (без Metro)
+Release APK содержит встроенный Hermes/JavaScript bundle и запускается автономно, без Metro и USB-подключения. Сборка:
+
+```bash
+npm install
+npx expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+```
+
+Готовый файл: `android/app/build/outputs/apk/release/app-release.apk`. Expo Gradle-плагин автоматически формирует release bundle при `assembleRelease`; CI дополнительно проверяет наличие `assets/index.android.bundle` внутри APK и устанавливает/запускает Release на Android Emulator.
+
+## Проверки
+```bash
+npm run typecheck
+npm test
+npx expo export --platform android
+```
+
+GitHub Actions проверяет Debug с работающим Metro и `adb reverse`, затем собирает Release APK, проверяет наличие встроенного JS bundle, устанавливает обе сборки на Android Emulator и проверяет запуск процесса. Оба APK публикуются как workflow artifacts.
 
 ## Офлайн
 Слова, настройки и история хранятся на устройстве. Озвучка через expo-speech использует системный русский голос; для работы без сети установите русский голосовой пакет. Внешние API не используются.
@@ -35,4 +56,4 @@ GitHub Actions выполняет проверки, экспортирует And
 - src/theme.cjs — единые токены двух тем.
 - src/words.cjs — офлайн-словарь.
 - src/gameLogic.cjs — выбор слов, темп и подсчёт очков.
-- .github/workflows/android.yml — CI и APK.
+- .github/workflows/android.yml — CI, Debug/Release сборка и запуск на эмуляторе.
