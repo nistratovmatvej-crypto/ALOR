@@ -61,12 +61,13 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             adb reverse tcp:8081 tcp:8081
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.alor.party 1
             sleep 15
-            adb shell pidof com.alor.party
+            test -n "$(adb shell pidof com.alor.party)"
             if adb logcat -d | grep -E "Unable to load script|Failed to load bundle"; then
               echo "Debug app could not load its JavaScript bundle"
               exit 1
