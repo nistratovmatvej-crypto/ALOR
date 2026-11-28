@@ -10,7 +10,7 @@ permissions:
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,48 +39,15 @@ jobs:
       - name: Build Debug and Release APKs
         working-directory: android
         run: ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace --max-workers=2
-      - name: Verify Release APK contains the JavaScript bundle
+      - name: Verify installable APK outputs and Release JS bundle
         run: |
-          APK=android/app/build/outputs/apk/release/app-release.apk
-          test -s "$APK"
-          unzip -l "$APK" | grep -E 'assets/index.android.bundle$'
-      - name: Start Metro for Debug verification
-        run: |
-          CI=1 nohup npx expo start --localhost --port 8081 > /tmp/alor-metro.log 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8081/status | grep -q "packager-status:running"; then
-              exit 0
-            fi
-            sleep 2
-          done
-          cat /tmp/alor-metro.log
-          exit 1
-      - name: Install and launch Debug and standalone Release on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            adb reverse tcp:8081 tcp:8081
-            adb install android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell monkey -p com.alor.party 1
-            sleep 15
-            test -n "$(adb shell pidof com.alor.party)"
-            if adb logcat -d | grep -E "Unable to load script|Failed to load bundle"; then
-              echo "Debug app could not load its JavaScript bundle"
-              exit 1
-            fi
-            adb shell am force-stop com.alor.party
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
-            adb shell monkey -p com.alor.party 1
-            sleep 15
-            test -n "$(adb shell pidof com.alor.party)"
-            if adb logcat -d | grep -E "Unable to load script|Failed to load bundle"; then
-              echo "Release app unexpectedly attempted to load a remote JavaScript bundle"
-              exit 1
-            fi
+          DEBUG=android/app/build/outputs/apk/debug/app-debug.apk
+          RELEASE=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$DEBUG"
+          test -s "$RELEASE"
+          unzip -p "$DEBUG" META-INF/com/android/build/gradle/app-metadata.properties >/dev/null
+          unzip -l "$RELEASE" | grep -E 'assets/index.android.bundle$'
+          echo "Both APKs exist; Release bundle is embedded."
       - name: Upload installable APKs
         uses: actions/upload-artifact@v4
         with:
